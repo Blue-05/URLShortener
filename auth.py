@@ -5,8 +5,8 @@ import secrets
 from dotenv import load_dotenv
 import os
 
-print(secrets.token_hex(32))
-
+# print(secrets.token_hex(32))
+load_dotenv("proj.env")
 SECRET_KEY = os.getenv("SECRET_KEY")
 ALGORITHM = "HS256"
 ACCESS_TOKEN_EXPIRE_MINUTES = 30

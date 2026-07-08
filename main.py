@@ -39,15 +39,22 @@ class URLSTATS(BaseModel):
     code:str
     clicks:int
 
-@app.get('/')
+#Homepage - index contains input fields
+@app.get('/home')
 def homepage(request : Request):
     return templates.TemplateResponse(request=request,name="index.html")
 
+#Login - Login fields
+@app.get('/')
+def loginpage(request : Request):
+    return templates.TemplateResponse(request=request,name="login.html")
+
+#Function to create the shortened url
 def shorturl():
     code = secrets.token_urlsafe(6)
-    
     return code
 
+#start a db session
 def getdb():
     db=LocalSession()
     try:
@@ -56,7 +63,7 @@ def getdb():
         db.close()
 
 
-
+#if alias is provided - code is alias else the generated code
 @app.post("/api/shorten")
 def genshorturl(payload:shortURL,db:Session = Depends(getdb)): 
     if payload.alias:
@@ -70,7 +77,7 @@ def genshorturl(payload:shortURL,db:Session = Depends(getdb)):
     
 
 
-
+#redirects the user to the site
 @app.get("/{code}")
 def redirectuser(code: str,db: Session=Depends(getdb)):
     data = db.query(models.URLs).filter(models.URLs.code == code).first()
@@ -81,6 +88,7 @@ def redirectuser(code: str,db: Session=Depends(getdb)):
     db.commit()
     return RedirectResponse(url=data.url)
 
+#contains url click stats
 @app.get("/stats/{code}")
 def getstats(code:str,db:Session = Depends(getdb)):
     data = db.query(models.URLs).filter(models.URLs.code == code).first()
@@ -90,14 +98,14 @@ def getstats(code:str,db:Session = Depends(getdb)):
             status_code=404,
             detail="URL not found"
         )
-
-
+    
     return {
         'url':data.url,
         'code':data.code,
         'clicks': data.clicks
     }
 
+#register endpoint
 @app.post("/register")
 def register(user:UserCreate,db:Session = Depends(getdb)):
     existing = db.query(models.User).filter(
@@ -121,6 +129,7 @@ def register(user:UserCreate,db:Session = Depends(getdb)):
 
     return {"message": "User created"}
 
+#login endpoint
 @app.post("/login")
 def login(
     form_data: OAuth2PasswordRequestForm = Depends(),
@@ -155,10 +164,7 @@ def login(
         "token_type": "bearer"
     }
 
-def get_current_user(
-    token: str = Depends(oauth2_scheme),
-    db: Session = Depends(getdb)
-):
+def get_current_user( token: str = Depends(oauth2_scheme), db: Session = Depends(getdb) ):
 
     credentials_exception = HTTPException(
         status_code=401,
